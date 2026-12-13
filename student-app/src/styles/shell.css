@@ -1,0 +1,224 @@
+/* ============================================================
+   手机外壳 —— 模拟微信小程序竖屏界面
+   ============================================================ */
+
+.stage {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 56px;
+  padding: 28px;
+  background:
+    radial-gradient(900px 520px at 18% -10%, rgba(37, 99, 235, 0.12), transparent 62%),
+    radial-gradient(760px 460px at 92% 108%, rgba(29, 78, 216, 0.1), transparent 60%),
+    #eef1f6;
+}
+
+.stage__side {
+  width: 232px;
+  align-self: center;
+  color: var(--ink-500);
+}
+
+.stage__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 22px;
+}
+.stage__brand h1 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: var(--ink-900);
+}
+.stage__brand p {
+  margin: 1px 0 0;
+  font-size: 11px;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: var(--ink-400);
+}
+
+.stage__note {
+  font-size: 12px;
+  line-height: 1.85;
+  padding: 14px 16px;
+  border-radius: var(--r-lg);
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  color: var(--ink-500);
+}
+.stage__note b {
+  color: var(--ink-700);
+  font-weight: 600;
+}
+
+.stage__shots {
+  margin-top: 14px;
+  display: grid;
+  gap: 6px;
+}
+.stage__shot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  color: var(--ink-500);
+  transition: background 0.16s ease, color 0.16s ease;
+  text-align: left;
+  width: 100%;
+}
+.stage__shot:hover {
+  background: #fff;
+  color: var(--blue-600);
+}
+.stage__shot span {
+  font-variant-numeric: tabular-nums;
+  font-size: 10px;
+  color: var(--ink-400);
+  width: 22px;
+}
+
+/* ---------- 手机主体 ---------- */
+.phone {
+  position: relative;
+  width: 404px;
+  height: 858px;
+  border-radius: 54px;
+  padding: 7px;
+  flex: none;
+  background: linear-gradient(160deg, #2b3444 0%, #10141c 46%, #2a3242 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.16) inset,
+    0 0 0 1px rgba(9, 12, 18, 0.55),
+    0 42px 80px -30px rgba(15, 23, 42, 0.55),
+    0 12px 28px -12px rgba(15, 23, 42, 0.4);
+}
+
+.phone__screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 48px;
+  overflow: hidden;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+}
+
+/* 刘海 */
+.phone__notch {
+  position: absolute;
+  top: 9px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 108px;
+  height: 26px;
+  border-radius: 99px;
+  background: #0b0f16;
+  z-index: 60;
+  pointer-events: none;
+}
+
+/* 状态栏 */
+.statusbar {
+  flex: none;
+  height: 50px;
+  padding: 0 26px 0 30px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  font-size: 13.5px;
+  font-weight: 650;
+  letter-spacing: 0.2px;
+  color: var(--ink-900);
+  position: relative;
+  z-index: 55;
+  font-variant-numeric: tabular-nums;
+}
+.statusbar--light {
+  color: #fff;
+}
+.statusbar__right {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-bottom: 3px;
+}
+.statusbar__time {
+  padding-bottom: 3px;
+}
+
+/* 页面主体 */
+.screen-body {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.page-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* 底部 home indicator */
+.home-bar {
+  flex: none;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: inherit;
+}
+.home-bar i {
+  display: block;
+  width: 126px;
+  height: 5px;
+  border-radius: 99px;
+  background: rgba(15, 23, 42, 0.22);
+}
+
+/* 页面切换动画 */
+.route-fade-enter-active {
+  transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+.route-fade-leave-active {
+  transition: opacity 0.14s ease;
+  position: absolute;
+  inset: 0;
+}
+.route-fade-enter-from {
+  opacity: 0;
+  transform: translateX(14px);
+}
+.route-fade-leave-to {
+  opacity: 0;
+}
+
+@media (max-width: 1080px) {
+  .stage {
+    gap: 0;
+  }
+  .stage__side {
+    display: none;
+  }
+}
+
+@media (max-height: 920px) {
+  .stage {
+    align-items: flex-start;
+    padding: 16px 14px 40px;
+  }
+}
