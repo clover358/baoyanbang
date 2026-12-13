@@ -8,6 +8,8 @@ const props = defineProps({
   reason: { type: String, default: '' },
   reasonFailed: { type: Boolean, default: false },
   rank: { type: Number, default: 0 },
+  score: { type: Number, default: 0 },
+  showScore: { type: Boolean, default: false },
 })
 
 const STATUS = {
@@ -55,6 +57,9 @@ const daysLeft = computed(() => {
       <span class="gcard__meta-item">
         <AppIcon name="chart" :size="12.5" :stroke="1.8" />
         {{ group.seats }} 个名额
+      </span>
+      <span v-if="showScore && score > 0" class="gcard__rel">
+        相关度 {{ score.toFixed(1) }}
       </span>
     </div>
 
@@ -203,6 +208,17 @@ const daysLeft = computed(() => {
   display: flex;
   align-items: center;
   gap: 4px;
+}
+.gcard__rel {
+  margin-left: auto;
+  flex: none;
+  font-size: 10px;
+  font-weight: 620;
+  color: var(--blue-700);
+  background: var(--blue-50);
+  border-radius: 4px;
+  padding: 1px 6px;
+  font-variant-numeric: tabular-nums;
 }
 
 .gcard__deadline {

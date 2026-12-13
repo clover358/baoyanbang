@@ -1,13 +1,18 @@
 <script setup>
 import AppIcon from './AppIcon.vue'
 
-defineProps({ item: { type: Object, required: true } })
+defineProps({
+  item: { type: Object, required: true },
+  score: { type: Number, default: 0 },
+  showScore: { type: Boolean, default: false },
+})
 </script>
 
 <template>
   <article class="ecard card">
     <div class="ecard__top">
       <span class="ecard__school">{{ item.school }}</span>
+      <span v-if="showScore && score > 0" class="ecard__rel">相关度 {{ score.toFixed(1) }}</span>
       <span class="ecard__date">{{ item.date }}</span>
     </div>
     <h3 class="ecard__title ellipsis-2">{{ item.title }}</h3>
@@ -53,6 +58,15 @@ defineProps({ item: { type: Object, required: true } })
   margin-left: auto;
   font-size: 10.5px;
   color: var(--ink-300);
+  font-variant-numeric: tabular-nums;
+}
+.ecard__rel {
+  font-size: 9.5px;
+  font-weight: 620;
+  color: var(--blue-700);
+  background: var(--blue-50);
+  border-radius: 4px;
+  padding: 1px 6px;
   font-variant-numeric: tabular-nums;
 }
 .ecard__title {

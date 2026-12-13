@@ -6,7 +6,7 @@ import PageNav from '../components/PageNav.vue'
 import { useStore } from '../composables/useStore'
 
 const router = useRouter()
-const { state, uploadResume, generateProfile, showToast } = useStore()
+const { state, uploadResume, removeResume, generateProfile, parsedFieldCount, hasParsedContent, showToast } = useStore()
 
 const mockFiles = [
   { name: '林书言-简历-2026.pdf', size: '486 KB' },
@@ -15,30 +15,36 @@ const mockFiles = [
 ]
 const showPicker = ref(false)
 const uploading = ref(false)
+const confirmDelete = ref(false)
 
 const status = computed(() => state.resumeStatus)
 const r = computed(() => state.resume)
+const fileName = computed(() => state.resumeFile?.name || '')
 
-const hasContent = computed(
-  () => Boolean(r.value.major && r.value.gpa && r.value.interests?.length)
-)
+const hasContent = computed(() => hasParsedContent.value)
 
 const STATUS_MAP = {
   empty: { text: '未上传', cls: 'badge--closed', icon: 'upload' },
   parsing: { text: '解析中', cls: 'badge--blue', icon: 'refresh' },
-  success: { text: '解析成功', cls: 'badge--open', icon: 'checkCircle' },
+  success: { text: '已解析', cls: 'badge--open', icon: 'checkCircle' },
   failed: { text: '解析失败', cls: 'badge--rose', icon: 'alert' },
 }
-const st = computed(() => STATUS_MAP[status.value])
+const st = computed(() => STATUS_MAP[status.value] || STATUS_MAP.empty)
 
 async function pickFile(file) {
   showPicker.value = false
   uploading.value = true
   const fail = file.name.endsWith('.docx')
-  const ok = await uploadResume(file.name, fail)
+  const ok = await uploadResume(file.name, fail, { size: file.size })
   uploading.value = false
   if (ok) showToast('简历解析成功，已更新画像数据', 'success')
   else showToast('解析失败，请查看原因或改用手动填写', 'error')
+}
+
+function doRemove() {
+  confirmDelete.value = false
+  removeResume()
+  showToast('简历已删除，解析结果已同步清除')
 }
 
 async function regenerate() {
@@ -73,7 +79,7 @@ async function regenerate() {
         </div>
         <div class="upload__main">
           <div class="upload__name">
-            {{ state.resumeFile ? state.resumeFile.name : '尚未上传简历文件' }}
+            {{ fileName || '尚未上传简历文件' }}
           </div>
           <div class="upload__meta">
             <template v-if="state.resumeFile">
@@ -114,12 +120,30 @@ async function regenerate() {
     <section class="card info">
       <header class="info__head">
         <h2 class="info__title">简历信息</h2>
-        <span class="info__badge">
+        <span v-if="status === 'success'" class="info__badge">
           <AppIcon name="checkCircle" :size="12" :stroke="2" />
-          已解析 {{ status === 'success' ? '8' : '7' }} 项
+          已解析 {{ parsedFieldCount }} 项
+        </span>
+        <span v-else-if="status === 'parsing'" class="info__badge info__badge--blue">
+          <AppIcon name="refresh" :size="12" :stroke="2" />
+          解析中
+        </span>
+        <span v-else-if="status === 'failed'" class="info__badge info__badge--rose">
+          <AppIcon name="alert" :size="12" :stroke="2" />
+          未解析
         </span>
       </header>
 
+      <!-- 未上传 / 解析中 / 解析失败：不展示任何解析结果 -->
+      <div v-if="!hasParsedContent" class="info__blank">
+        <AppIcon :name="status === 'failed' ? 'alert' : status === 'parsing' ? 'refresh' : 'fileText'"
+          :size="24" :stroke="1.5" />
+        <p v-if="status === 'empty'">尚未上传简历，上传或手动填写后可在此查看解析出的结构化信息。</p>
+        <p v-else-if="status === 'parsing'">正在解析文件内容，结构化信息将在解析完成后展示。</p>
+        <p v-else>上次解析未成功，暂无结构化信息。请重新上传或改用手动填写。</p>
+      </div>
+
+      <template v-else>
       <div class="info__grid">
         <div class="info__cell">
           <span>专业</span>
@@ -193,6 +217,7 @@ async function regenerate() {
           </li>
         </ul>
       </div>
+      </template>
     </section>
 
     <!-- 底部操作 -->
@@ -206,6 +231,11 @@ async function regenerate() {
         生成个人画像
       </button>
     </div>
+
+    <button v-if="state.resumeFile" class="resume__delete" @click="confirmDelete = true">
+      <AppIcon name="trash" :size="13" :stroke="1.9" />
+      删除简历与解析结果
+    </button>
 
     <p class="resume__tip">
       简历仅用于生成本地画像原型演示，不会上传至服务器。
@@ -233,6 +263,24 @@ async function regenerate() {
           <button class="btn btn--ghost btn--block" style="margin-top: 12px" @click="showPicker = false">
             取消
           </button>
+        </div>
+      </div>
+    </transition>
+
+    <!-- 删除确认 -->
+    <transition name="fadeUp">
+      <div v-if="confirmDelete" class="mask" @click.self="confirmDelete = false">
+        <div class="picker confirm">
+          <div class="picker__handle"></div>
+          <h3 class="picker__title">删除简历？</h3>
+          <p class="picker__desc">
+            删除后将同时清除「{{ fileName }}」的解析结果与「已解析 {{ parsedFieldCount }} 项」信息，
+            个人画像也会回到未生成状态。此操作在原型中不可撤销。
+          </p>
+          <div class="confirm__actions">
+            <button class="btn btn--ghost" @click="confirmDelete = false">取消</button>
+            <button class="btn confirm__danger" @click="doRemove">确认删除</button>
+          </div>
         </div>
       </div>
     </transition>
@@ -445,6 +493,33 @@ async function regenerate() {
   border-radius: 4px;
   padding: 2px 6px;
 }
+.info__badge--blue {
+  color: var(--blue-700);
+  background: var(--blue-50);
+}
+.info__badge--rose {
+  color: var(--rose-700);
+  background: var(--rose-50);
+}
+.info__blank {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  padding: 24px 16px;
+  border-radius: 11px;
+  background: var(--bg);
+  border: 1px dashed var(--line-strong);
+  color: var(--ink-400);
+  text-align: center;
+}
+.info__blank p {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: var(--ink-400);
+  max-width: 250px;
+}
 .info__grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -557,6 +632,38 @@ async function regenerate() {
   font-size: 10.5px;
   color: var(--ink-300);
   text-align: center;
+}
+.resume__delete {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: calc(100% - 32px);
+  margin: 10px 16px 0;
+  height: 36px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--rose-700);
+  background: var(--rose-50);
+  border: 1px solid #fecdd3;
+  transition: background 0.15s ease;
+}
+.resume__delete:active {
+  background: #ffe4e6;
+}
+.confirm__actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+.confirm__actions .btn {
+  flex: 1;
+}
+.confirm__danger {
+  background: linear-gradient(180deg, #f43f5e, #e11d48);
+  color: #fff;
+  box-shadow: 0 6px 14px -8px rgba(225, 29, 72, 0.85);
 }
 
 /* ---------- 文件选择器 ---------- */

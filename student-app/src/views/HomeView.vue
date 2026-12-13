@@ -1,10 +1,21 @@
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import GroupCard from '../components/GroupCard.vue'
 import ExperienceCard from '../components/ExperienceCard.vue'
-import { GROUPS, EXPERIENCES, CURRENT_USER } from '../data/mock'
+import Pagination from '../components/Pagination.vue'
+import { GROUPS, CURRENT_USER } from '../data/mock'
+import {
+  ALL_SCHOOL,
+  ALL_FIELD,
+  ALL_STATUS,
+  PAGE_SIZE,
+  searchGroups,
+  searchExperiences,
+  paginate,
+  validateQuery,
+} from '../data/search'
 import { useStore } from '../composables/useStore'
 
 const router = useRouter()
@@ -15,51 +26,83 @@ const keyword = ref('')
 const searchFocus = ref(false)
 const panel = ref('') // school | field | status
 
-const schoolFilter = ref('全部学校')
-const fieldFilter = ref('全部方向')
-const statusFilter = ref('全部状态')
+const schoolFilter = ref(ALL_SCHOOL)
+const fieldFilter = ref(ALL_FIELD)
+const statusFilter = ref(ALL_STATUS)
 
-const SCHOOLS = ['全部学校', ...new Set(GROUPS.map((g) => g.school))]
-const FIELDS = ['全部方向', '多模态大模型', '图神经网络', '知识图谱', '系统安全', '数据可视化', '无线感知', '教育大模型']
+const page = ref(1)
+
+const SCHOOLS = [ALL_SCHOOL, ...new Set(GROUPS.map((g) => g.school))]
+const FIELDS = [ALL_FIELD, '多模态大模型', '图神经网络', '知识图谱', '系统安全', '数据可视化', '无线感知', '教育大模型']
 const STATUSES = [
-  { key: '全部状态', label: '全部状态' },
+  { key: ALL_STATUS, label: ALL_STATUS },
   { key: 'open', label: '招生中' },
   { key: 'soon', label: '即将截止' },
   { key: 'closed', label: '已截止' },
 ]
+const STATUS_KEYS = STATUSES.map((s) => s.key)
 
-const listGroups = computed(() => {
-  const q = keyword.value.trim()
-  return GROUPS.filter((g) => {
-    if (schoolFilter.value !== '全部学校' && g.school !== schoolFilter.value) return false
-    if (fieldFilter.value !== '全部方向' && !g.field.includes(fieldFilter.value)) return false
-    if (statusFilter.value !== '全部状态' && g.status !== statusFilter.value) return false
-    if (q) {
-      const hay = [g.school, g.dept, g.group, g.field, g.supervisor.name, ...g.research].join(' ')
-      if (!hay.includes(q)) return false
-    }
-    return true
+// ---------- 查询条件校验 ----------
+const queryError = computed(() => {
+  const r = validateQuery({
+    keyword: keyword.value,
+    school: schoolFilter.value,
+    field: fieldFilter.value,
+    status: statusFilter.value,
+    schools: SCHOOLS,
+    fields: FIELDS,
+    statuses: STATUS_KEYS,
+  })
+  return r.ok ? '' : r.message
+})
+
+// ---------- 相关度检索结果 ----------
+const groupRows = computed(() => {
+  if (queryError.value) return []
+  return searchGroups({
+    keyword: keyword.value,
+    school: schoolFilter.value,
+    field: fieldFilter.value,
+    status: statusFilter.value,
   })
 })
 
-const listExps = computed(() => {
-  const q = keyword.value.trim()
-  return EXPERIENCES.filter((e) => {
-    if (schoolFilter.value !== '全部学校' && e.school !== schoolFilter.value && e.school !== '通用') return false
-    if (q) {
-      const hay = [e.title, e.school, e.summary, ...e.tags].join(' ')
-      if (!hay.includes(q)) return false
-    }
-    return true
+const expRows = computed(() => {
+  if (queryError.value) return []
+  return searchExperiences({
+    keyword: keyword.value,
+    school: schoolFilter.value,
+    field: fieldFilter.value,
   })
 })
+
+const activeRows = computed(() => (tab.value === 'groups' ? groupRows.value : expRows.value))
+
+const pageSize = computed(() => (tab.value === 'groups' ? PAGE_SIZE.groups : PAGE_SIZE.experiences))
+
+const paged = computed(() => paginate(activeRows.value, page.value, pageSize.value))
+
+const total = computed(() => activeRows.value.length)
+
+// ---------- 条件变化时回到第一页 ----------
+watch([keyword, schoolFilter, fieldFilter, statusFilter, tab], () => {
+  page.value = 1
+})
+
+function goPage(n) {
+  const p = Number(n)
+  if (!Number.isFinite(p)) return
+  page.value = Math.min(Math.max(1, p), paged.value.totalPages)
+}
 
 const filterActive = computed(
   () =>
-    schoolFilter.value !== '全部学校' ||
-    fieldFilter.value !== '全部方向' ||
-    statusFilter.value !== '全部状态'
+    schoolFilter.value !== ALL_SCHOOL ||
+    fieldFilter.value !== ALL_FIELD ||
+    statusFilter.value !== ALL_STATUS
 )
+
+const hasAnyCondition = computed(() => filterActive.value || keyword.value.trim().length > 0)
 
 function pickSchool(v) {
   schoolFilter.value = v
@@ -74,9 +117,9 @@ function pickStatus(v) {
   panel.value = ''
 }
 function resetFilters() {
-  schoolFilter.value = '全部学校'
-  fieldFilter.value = '全部方向'
-  statusFilter.value = '全部状态'
+  schoolFilter.value = ALL_SCHOOL
+  fieldFilter.value = ALL_FIELD
+  statusFilter.value = ALL_STATUS
   keyword.value = ''
   panel.value = ''
 }
@@ -131,14 +174,17 @@ const hotSearches = ['多模态大模型', '清华', '图神经网络', '教育�
         </button>
       </div>
 
-      <div v-if="!keyword" class="hero__hot">
+      <div v-if="queryError" class="query-err">
+        <AppIcon name="alert" :size="13" :stroke="2" />
+        <span>{{ queryError }}</span>
+      </div>
+
+      <div v-else-if="hasAnyCondition" class="hero__result">
+        共找到 <b>{{ total }}</b> 条相关结果
+      </div>
+      <div v-else class="hero__hot">
         <span>热门</span>
         <button v-for="h in hotSearches" :key="h" @click="keyword = h">{{ h }}</button>
-      </div>
-      <div v-else class="hero__result">
-        找到 <b>{{ tab === 'groups' ? listGroups.length : listExps.length }}</b> 条与「{{ keyword }}」相关的{{
-          tab === 'groups' ? '课题组' : '经验'
-        }}
       </div>
     </header>
 
@@ -163,24 +209,24 @@ const hotSearches = ['多模态大模型', '清华', '图神经网络', '教育�
     <div class="sticky">
       <div class="segment">
         <button class="segment__item" :class="{ 'is-on': tab === 'groups' }" @click="tab = 'groups'">
-          课题组招生<span class="num">{{ listGroups.length }}</span>
+          课题组招生<span class="num">{{ groupRows.length }}</span>
         </button>
         <button class="segment__item" :class="{ 'is-on': tab === 'exps' }" @click="tab = 'exps'">
-          保研经验<span class="num">{{ listExps.length }}</span>
+          保研经验<span class="num">{{ expRows.length }}</span>
         </button>
-        <button v-if="filterActive" class="seg-reset" @click="resetFilters">重置</button>
+        <button v-if="hasAnyCondition" class="seg-reset" @click="resetFilters">重置</button>
       </div>
 
       <div class="filters">
-        <button class="filter" :class="{ 'is-active': schoolFilter !== '全部学校' }" @click="togglePanel('school')">
-          <span>{{ schoolFilter.replace('全部学校', '学校') }}</span>
+        <button class="filter" :class="{ 'is-active': schoolFilter !== ALL_SCHOOL }" @click="togglePanel('school')">
+          <span>{{ schoolFilter.replace(ALL_SCHOOL, '学校') }}</span>
           <AppIcon name="chevronDown" :size="12" :stroke="2.2" />
         </button>
-        <button class="filter" :class="{ 'is-active': fieldFilter !== '全部方向' }" @click="togglePanel('field')">
-          <span>{{ fieldFilter.replace('全部方向', '研究方向') }}</span>
+        <button class="filter" :class="{ 'is-active': fieldFilter !== ALL_FIELD }" @click="togglePanel('field')">
+          <span>{{ fieldFilter.replace(ALL_FIELD, '研究方向') }}</span>
           <AppIcon name="chevronDown" :size="12" :stroke="2.2" />
         </button>
-        <button class="filter" :class="{ 'is-active': statusFilter !== '全部状态' }" @click="togglePanel('status')">
+        <button class="filter" :class="{ 'is-active': statusFilter !== ALL_STATUS }" @click="togglePanel('status')">
           <span>{{ STATUSES.find((s) => s.key === statusFilter)?.label }}</span>
           <AppIcon name="chevronDown" :size="12" :stroke="2.2" />
         </button>
@@ -232,43 +278,69 @@ const hotSearches = ['多模态大模型', '清华', '图神经网络', '教育�
 
     <!-- 列表 -->
     <div class="list">
-      <template v-if="tab === 'groups'">
-        <div v-if="listGroups.length" class="list__count">
-          <span>共 {{ listGroups.length }} 个课题组</span>
+      <template v-if="!queryError">
+        <div v-if="total" class="list__count">
+          <span>
+            共找到 <b>{{ total }}</b> 条相关结果
+            <template v-if="total > pageSize">· 第 {{ paged.start + 1 }}–{{ paged.end }} 条</template>
+          </span>
           <span class="list__sort">
-            <AppIcon name="filter" :size="11" :stroke="1.9" />
-            按截止时间排序
+            <AppIcon name="chart" :size="11" :stroke="1.9" />
+            按相关度排序
           </span>
         </div>
-        <button
-          v-for="g in listGroups"
-          :key="g.id"
-          class="list__row"
-          @click="router.push(`/group/${g.id}`)"
-        >
-          <GroupCard :group="g" />
-        </button>
+
+        <template v-if="tab === 'groups'">
+          <button
+            v-for="row in paged.items"
+            :key="row.item.id"
+            class="list__row"
+            @click="router.push(`/group/${row.item.id}`)"
+          >
+            <GroupCard :group="row.item" :score="row.score" :show-score="Boolean(keyword.trim())" />
+          </button>
+        </template>
+
+        <template v-else>
+          <button
+            v-for="row in paged.items"
+            :key="row.item.id"
+            class="list__row"
+            @click="router.push(`/experience/${row.item.id}`)"
+          >
+            <ExperienceCard :item="row.item" :score="row.score" :show-score="Boolean(keyword.trim())" />
+          </button>
+        </template>
+
+        <Pagination
+          v-if="paged.totalPages > 1"
+          :page="paged.page"
+          :total-pages="paged.totalPages"
+          :total="paged.total"
+          @change="goPage"
+        />
       </template>
 
-      <template v-else>
-        <button
-          v-for="e in listExps"
-          :key="e.id"
-          class="list__row"
-          @click="router.push(`/experience/${e.id}`)"
-        >
-          <ExperienceCard :item="e" />
-        </button>
-      </template>
+      <div v-if="queryError" class="empty">
+        <div class="empty__art empty__art--warn">
+          <AppIcon name="alert" :size="30" :stroke="1.5" />
+        </div>
+        <div class="empty__title">查询条件不合法</div>
+        <div class="empty__desc">{{ queryError }}</div>
+        <div class="empty__actions">
+          <button class="btn btn--ghost btn--sm" @click="resetFilters">清空条件重新检索</button>
+        </div>
+      </div>
 
-      <div v-if="(tab === 'groups' ? listGroups : listExps).length === 0" class="empty">
+      <div v-else-if="total === 0" class="empty">
         <div class="empty__art">
           <AppIcon name="search" :size="30" :stroke="1.5" />
         </div>
         <div class="empty__title">没有找到符合条件的结果</div>
         <div class="empty__desc">
-          试着减少筛选条件，或换一个关键词。<br />当前筛选：
-          {{ schoolFilter }} · {{ fieldFilter }} · {{ STATUSES.find((s) => s.key === statusFilter)?.label }}
+          <template v-if="keyword.trim()">未找到与「{{ keyword.trim() }}」相关的{{ tab === 'groups' ? '课题组' : '经验' }}。<br /></template>
+          试着减少筛选条件，或换一个更宽泛的关键词。<br />当前筛选：
+          {{ schoolFilter }} · {{ fieldFilter }}<template v-if="tab === 'groups'"> · {{ STATUSES.find((s) => s.key === statusFilter)?.label }}</template>
         </div>
         <div class="empty__actions">
           <button class="btn btn--ghost btn--sm" @click="resetFilters">清空筛选条件</button>
@@ -445,6 +517,28 @@ const hotSearches = ['多模态大模型', '清华', '图神经网络', '教育�
   font-weight: 700;
   font-size: 13px;
   padding: 0 2px;
+}
+.query-err {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  margin-top: 11px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--rose-700);
+  font-size: 11px;
+  line-height: 1.5;
+  font-weight: 550;
+}
+.query-err svg {
+  flex: none;
+  margin-top: 1px;
+}
+.empty__art--warn {
+  color: var(--rose-700);
+  background: linear-gradient(150deg, #fff, var(--rose-50));
+  border-color: #fecdd3;
 }
 
 /* ---------- 快捷入口 ---------- */
