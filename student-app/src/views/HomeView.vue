@@ -5,6 +5,7 @@ import AppIcon from '../components/AppIcon.vue'
 import GroupCard from '../components/GroupCard.vue'
 import ExperienceCard from '../components/ExperienceCard.vue'
 import Pagination from '../components/Pagination.vue'
+import logoUrl from '../assets/baoyanbang-logo-transparent.svg'
 import { GROUPS, CURRENT_USER } from '../data/mock'
 import {
   ALL_SCHOOL,
@@ -142,13 +143,7 @@ const hotSearches = ['多模态大模型', '清华', '图神经网络', '教育�
     <header class="hero">
       <div class="hero__bar">
         <div class="hero__brand">
-          <span class="hero__logo">
-            <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true">
-              <path d="M8.6 21 16 13.6 23.4 21" stroke="#fff" stroke-width="2.9" fill="none"
-                stroke-linecap="round" stroke-linejoin="round" />
-              <path d="M11 25.4h10" stroke="#fff" stroke-width="2.4" stroke-linecap="round" opacity=".65" />
-            </svg>
-          </span>
+          <img class="hero__logo" :src="logoUrl" alt="" />
           <div class="hero__names">
             <strong>保研帮</strong>
             <small>课题组 · 经验 · 智能匹配</small>
@@ -385,7 +380,7 @@ const hotSearches = ['多模态大模型', '清华', '图神经网络', '教育�
   display: flex;
   align-items: center;
   justify-content: space-between;
-  height: 42px;
+  min-height: 44px;
 }
 .hero__brand {
   display: flex;
@@ -393,14 +388,14 @@ const hotSearches = ['多模态大模型', '清华', '图神经网络', '教育�
   gap: 9px;
 }
 .hero__logo {
-  width: 33px;
-  height: 33px;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  background: rgba(255, 255, 255, 0.16);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
-  backdrop-filter: blur(6px);
+  width: 44px;
+  height: 44px;
+  flex: none;
+  object-fit: contain;
+  display: block;
+  background: none;
+  border: 0;
+  box-shadow: none;
 }
 .hero__names {
   display: flex;

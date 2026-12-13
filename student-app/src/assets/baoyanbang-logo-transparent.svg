@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="375 145 760 760">
+<defs><mask id="cutout" maskUnits="userSpaceOnUse" x="375" y="145" width="760" height="760"><rect x="375" y="145" width="760" height="760" fill="white"/><path d="M779 362 915 401 Q935 407 935 425 V463" fill="none" stroke="black" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/></mask></defs>
+<g fill="#fff" mask="url(#cutout)">
+<path d="M526 373 749 279 Q765 271 782 280 L992 373 Q1017 388 994 402 L780 496 Q756 508 735 497 L526 404 Q498 389 526 373Z"/>
+<path d="M607 461 736 519 Q757 529 780 518 L892 463 893 553 Q810 559 752 610 Q696 559 606 554Z"/>
+<path d="M942 410 H958 V468 Q970 469 970 486 L972 512 Q973 529 950 529 Q925 529 927 512 L930 480 Q931 466 942 462Z"/>
+<path d="M470 649 503 580 C583 554 717 610 756 739 C686 659 577 619 470 649Z"/>
+<path d="M756 739 C782 674 909 651 969 573 L935 563 1040 515 1023 612 1005 589 C945 670 819 683 756 739Z"/>
+</g>
+<path d="M471 727 495 665 C568 643 687 683 756 755 C822 688 947 643 1011 654 L1036 725 C936 694 831 724 765 773 Q756 781 747 773 C679 716 575 697 471 727Z" fill="#ffffff"/>
+</svg>
